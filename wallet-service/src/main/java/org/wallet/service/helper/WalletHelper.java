@@ -1,10 +1,16 @@
 package org.wallet.service.helper;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.wallet.service.config.TransactionProducer;
+import org.wallet.service.entity.Transaction;
+import org.wallet.service.entity.TransactionType;
 import org.wallet.service.entity.Wallet;
+import org.wallet.service.repository.TransactionRepository;
 import org.wallet.service.repository.WalletRepository;
 
 import jakarta.transaction.Transactional;
@@ -14,8 +20,15 @@ public class WalletHelper {
 	
 	@Autowired
 	private WalletRepository walletRepository;
+	
+	@Autowired
+	private TransactionRepository transactionRepository;
+	 
     @Autowired
     private SecurityUtil securityUtil;
+    
+    @Autowired
+    private TransactionProducer producer;
 	
 	public BigDecimal getBalance() {
 
@@ -48,6 +61,16 @@ public class WalletHelper {
 	    wallet.setBalance(wallet.getBalance().add(amount));
 
 	    walletRepository.save(wallet);
+	    
+	    Transaction txn = new Transaction();
+	    txn.setReceiverId(userId);
+	    txn.setAmount(amount);
+	    txn.setType(TransactionType.CREDIT);
+	    txn.setStatus("SUCCESS");
+	    txn.setCreatedAt(LocalDateTime.now().toString());
+
+	    transactionRepository.save(txn);
+	    producer.publishTransaction(txn);
 	}
 	
 	@Transactional
@@ -69,12 +92,19 @@ public class WalletHelper {
 	        throw new RuntimeException("Insufficient balance");
 	    }
 
-	    // 💥 CORE LOGIC
+	    
 	    senderWallet.setBalance(senderWallet.getBalance().subtract(amount));
 	    receiverWallet.setBalance(receiverWallet.getBalance().add(amount));
 
 	    walletRepository.save(senderWallet);
 	    walletRepository.save(receiverWallet);
+	}
+	
+	public List<Transaction> getAllTransaction() {
+		 Long userId = securityUtil.getCurrentUserId();
+
+	    return transactionRepository
+	            .findBySenderIdOrReceiverId(userId, userId);
 	}
 	
 	
