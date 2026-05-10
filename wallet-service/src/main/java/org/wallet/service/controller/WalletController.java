@@ -5,10 +5,12 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.wallet.service.dto.TransactionResponse;
 import org.wallet.service.entity.Transaction;
 import org.wallet.service.helper.WalletHelper;
 
@@ -25,9 +27,8 @@ public class WalletController {
     }
 
     @PostMapping("/add-money")
-    public String addMoney(@RequestParam BigDecimal amount) {
-    	walletHelper.addMoney(amount);
-        return "Money added successfully";
+    public TransactionResponse addMoney(@RequestParam BigDecimal amount) {
+        return walletHelper.addMoney(amount);
     }
 
     @PostMapping("/transfer")
@@ -42,5 +43,11 @@ public class WalletController {
     public List<Transaction> getHistory() {
 
         return walletHelper.getAllTransaction();
+    }
+    
+    @GetMapping("/transactions/{id}")
+    public TransactionResponse getTransaction(@PathVariable Long id) {
+
+        return walletHelper.findTransactionById(id);
     }
 }

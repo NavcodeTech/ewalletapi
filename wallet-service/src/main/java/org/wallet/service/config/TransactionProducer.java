@@ -1,6 +1,7 @@
 package org.wallet.service.config;
 
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.wallet.service.entity.Transaction;
 
@@ -16,6 +17,7 @@ public class TransactionProducer {
 
 	private static final String TOPIC = "wallet-transactions";
 
+	@Async
     public void publishTransaction(Transaction txn) {
         kafkaTemplate.send(TOPIC, txn);
     }

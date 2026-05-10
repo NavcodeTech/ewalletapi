@@ -3,10 +3,12 @@ package org.wallet.service.helper;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.wallet.service.config.TransactionProducer;
+import org.wallet.service.dto.TransactionResponse;
 import org.wallet.service.entity.Transaction;
 import org.wallet.service.entity.TransactionType;
 import org.wallet.service.entity.Wallet;
@@ -41,36 +43,36 @@ public class WalletHelper {
 	}
 	
 	@Transactional
-	public void addMoney(BigDecimal amount) {
+	public TransactionResponse addMoney(BigDecimal amount) {
 
-	    if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+		if (amount.compareTo(BigDecimal.ZERO) <= 0) {
 	        throw new RuntimeException("Amount must be positive");
 	    }
 
 	    Long userId = securityUtil.getCurrentUserId();
 
-	    Wallet wallet = walletRepository.findByUserId(userId)
-	            .orElseGet(() -> {
-	                Wallet newWallet = new Wallet();
-	                newWallet.setUserId(userId);
-	                newWallet.setBalance(BigDecimal.ZERO);
-	                return walletRepository.save(newWallet);
-	            });
-
-
-	    wallet.setBalance(wallet.getBalance().add(amount));
-
-	    walletRepository.save(wallet);
-	    
+	    // ONLY create transaction request
 	    Transaction txn = new Transaction();
+
 	    txn.setReceiverId(userId);
 	    txn.setAmount(amount);
 	    txn.setType(TransactionType.CREDIT);
-	    txn.setStatus("SUCCESS");
+
+	    // initially pending
+	    txn.setStatus("PENDING");
+
 	    txn.setCreatedAt(LocalDateTime.now().toString());
 
 	    transactionRepository.save(txn);
+
+	    // publish event
 	    producer.publishTransaction(txn);
+	    
+	    return new TransactionResponse(
+	            txn.getId(),
+	            txn.getStatus(),
+	            "Transaction submitted for processing"
+	    );
 	}
 	
 	@Transactional
@@ -105,6 +107,17 @@ public class WalletHelper {
 
 	    return transactionRepository
 	            .findBySenderIdOrReceiverId(userId, userId);
+	}
+	
+	public TransactionResponse findTransactionById(Long transactionId) {
+		Optional<Transaction> txn = transactionRepository.findById(transactionId);
+		if (txn.isEmpty())
+			throw new RuntimeException("Transaction not found");
+		
+		
+		return new TransactionResponse(txn.get().getId(),
+				txn.get().getStatus(), txn.get().getStatus() == "SUCCESS" ? "Transaction compeleted" : "Transaction not compeletd");
+		
 	}
 	
 	
