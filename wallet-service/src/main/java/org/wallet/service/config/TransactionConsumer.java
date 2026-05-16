@@ -13,6 +13,7 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
 import org.wallet.service.dto.TransactionResponse;
 import org.wallet.service.entity.Transaction;
+import org.wallet.service.entity.TransactionType;
 import org.wallet.service.entity.Wallet;
 import org.wallet.service.helper.SecurityUtil;
 import org.wallet.service.repository.TransactionRepository;
@@ -71,10 +72,19 @@ public class TransactionConsumer {
 	            );
 	            throw new RuntimeException("Limit exceeded");
 	        }
+	        
+	        if (txn.getType().equals(TransactionType.DEBIT)) {
+	        	// DEDUCT BALANCE
+		        wallet.setBalance(wallet.getBalance().subtract(txn.getAmount()));
+	        } else if (txn.getType().equals(TransactionType.CREDIT)) {
+		        wallet.setBalance(wallet.getBalance().add(txn.getAmount()));
+	        } else if (txn.getType().equals(TransactionType.TRANSFER)) {
+	        	Wallet senderWallet = walletRepository.findByUserId(txn.getSenderId()).get();
+	        	senderWallet.setBalance(senderWallet.getBalance().subtract(txn.getAmount()));
+	    	    wallet.setBalance(wallet.getBalance().add(txn.getAmount()));
 
-	        wallet.setBalance(
-	                wallet.getBalance().add(txn.getAmount())
-	        );
+	    	    walletRepository.save(senderWallet);
+	        }
 
 	        walletRepository.save(wallet);
 

@@ -27,6 +27,7 @@ public class Transaction {
 		return "Transaction [id=" + id + ", senderId=" + senderId + ", receiverId=" + receiverId + ", amount=" + amount
 				+ ", type=" + type + ", status=" + status + ", createdAt=" + createdAt + "]";
 	}
+    
 	public Transaction() {
 		super();
 		// TODO Auto-generated constructor stub

@@ -76,7 +76,42 @@ public class WalletHelper {
 	}
 	
 	@Transactional
-	public void transfer(Long receiverUserId, BigDecimal amount) {
+    public TransactionResponse debitMoney(BigDecimal amount) {
+		
+		Long userId = securityUtil.getCurrentUserId();
+
+        Wallet wallet = walletRepository.findByUserId(userId)
+                .orElseThrow(() -> new RuntimeException("Wallet not found"));
+
+        // CHECK BALANCE
+        if (wallet.getBalance().compareTo(amount) < 0) {
+            throw new RuntimeException("Insufficient balance");
+        }
+        
+        // CREATE TRANSACTION
+        Transaction txn = new Transaction();
+
+        txn.setSenderId(userId);
+        txn.setReceiverId(userId);
+        txn.setAmount(amount);
+        txn.setType(TransactionType.DEBIT);
+        txn.setStatus("PENDING");
+        txn.setCreatedAt(LocalDateTime.now().toString());
+
+        transactionRepository.save(txn);
+
+        // PUBLISH EVENT
+        producer.publishTransaction(txn);
+
+        return new TransactionResponse(
+	            txn.getId(),
+	            txn.getStatus(),
+	            "Transaction submitted for processing"
+	    );
+	}
+	
+	@Transactional
+	public TransactionResponse transfer(Long receiverUserId, BigDecimal amount) {
 
 	    if (amount.compareTo(BigDecimal.ZERO) <= 0) {
 	        throw new RuntimeException("Invalid amount");
@@ -93,13 +128,25 @@ public class WalletHelper {
 	    if (senderWallet.getBalance().compareTo(amount) < 0) {
 	        throw new RuntimeException("Insufficient balance");
 	    }
-
 	    
-	    senderWallet.setBalance(senderWallet.getBalance().subtract(amount));
-	    receiverWallet.setBalance(receiverWallet.getBalance().add(amount));
+	    Transaction txn = new Transaction();
 
-	    walletRepository.save(senderWallet);
-	    walletRepository.save(receiverWallet);
+        txn.setSenderId(sender);
+        txn.setReceiverId(receiverUserId);
+        txn.setAmount(amount);
+        txn.setType(TransactionType.TRANSFER);
+        txn.setStatus("PENDING");
+        txn.setCreatedAt(LocalDateTime.now().toString());
+
+        transactionRepository.save(txn);
+        
+     // PUBLISH EVENT
+        producer.publishTransaction(txn);
+        return new TransactionResponse(
+	            txn.getId(),
+	            txn.getStatus(),
+	            "Transaction submitted for processing"
+	    );
 	}
 	
 	public List<Transaction> getAllTransaction() {
@@ -119,6 +166,16 @@ public class WalletHelper {
 				txn.get().getStatus(), txn.get().getStatus() == "SUCCESS" ? "Transaction compeleted" : "Transaction not compeletd");
 		
 	}
+	
+	public List<Transaction> findTransactionByUser(Long userId) {
+		List<Transaction> txnList = transactionRepository.findAllByReceiverId(userId);
+		if (txnList.isEmpty())
+			throw new RuntimeException("Transaction not found");
+		return txnList;
+		
+	}
+	
+	
 	
 	
 }

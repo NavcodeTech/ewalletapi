@@ -30,13 +30,16 @@ public class WalletController {
     public TransactionResponse addMoney(@RequestParam BigDecimal amount) {
         return walletHelper.addMoney(amount);
     }
+    
+    @PostMapping("/debit")
+    public TransactionResponse debit(@RequestParam BigDecimal amount) {
+        return walletHelper.debitMoney(amount);
+    }
 
     @PostMapping("/transfer")
-    public String transfer(@RequestParam Long receiverId,
+    public TransactionResponse transfer(@RequestParam Long receiverId,
                            @RequestParam BigDecimal amount) {
-
-    	walletHelper.transfer(receiverId, amount);
-        return "Transfer successful";
+        return walletHelper.transfer(receiverId, amount);
     }
     
     @GetMapping("/wallet-service/history")
@@ -49,5 +52,10 @@ public class WalletController {
     public TransactionResponse getTransaction(@PathVariable Long id) {
 
         return walletHelper.findTransactionById(id);
+    }
+    
+    @GetMapping("/transactions/user/{userId}")
+    public List<Transaction> getUserTransaction(@PathVariable Long userId) {
+        return walletHelper.findTransactionByUser(userId);
     }
 }
