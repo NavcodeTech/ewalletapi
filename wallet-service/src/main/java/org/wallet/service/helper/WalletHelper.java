@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -62,6 +63,7 @@ public class WalletHelper {
 	    txn.setStatus("PENDING");
 
 	    txn.setCreatedAt(LocalDateTime.now().toString());
+	    txn.setReferenceId(UUID.randomUUID().toString());
 
 	    transactionRepository.save(txn);
 
@@ -97,6 +99,7 @@ public class WalletHelper {
         txn.setType(TransactionType.DEBIT);
         txn.setStatus("PENDING");
         txn.setCreatedAt(LocalDateTime.now().toString());
+        txn.setReferenceId(UUID.randomUUID().toString());
 
         transactionRepository.save(txn);
 
@@ -137,6 +140,7 @@ public class WalletHelper {
         txn.setType(TransactionType.TRANSFER);
         txn.setStatus("PENDING");
         txn.setCreatedAt(LocalDateTime.now().toString());
+        txn.setReferenceId(UUID.randomUUID().toString());
 
         transactionRepository.save(txn);
         

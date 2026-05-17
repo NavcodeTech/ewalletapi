@@ -21,11 +21,14 @@ public class Transaction {
     private Long senderId;
     private Long receiverId;
     private BigDecimal amount;
+    private String referenceId;
     
-    @Override
-	public String toString() {
-		return "Transaction [id=" + id + ", senderId=" + senderId + ", receiverId=" + receiverId + ", amount=" + amount
-				+ ", type=" + type + ", status=" + status + ", createdAt=" + createdAt + "]";
+    public String getReferenceId() {
+		return referenceId;
+	}
+
+	public void setReferenceId(String referenceId) {
+		this.referenceId = referenceId;
 	}
     
 	public Transaction() {
@@ -33,7 +36,7 @@ public class Transaction {
 		// TODO Auto-generated constructor stub
 	}
 	public Transaction(Long id, Long senderId, Long receiverId, BigDecimal amount, TransactionType type, String status,
-			String createdAt) {
+			String createdAt, String refernceId) {
 		super();
 		this.id = id;
 		this.senderId = senderId;
@@ -42,6 +45,7 @@ public class Transaction {
 		this.type = type;
 		this.status = status;
 		this.createdAt = createdAt;
+		this.referenceId = referenceId;
 	}
 	public Long getId() {
 		return id;

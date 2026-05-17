@@ -12,10 +12,12 @@ import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
 import org.wallet.service.dto.TransactionResponse;
+import org.wallet.service.entity.ProcessedEvent;
 import org.wallet.service.entity.Transaction;
 import org.wallet.service.entity.TransactionType;
 import org.wallet.service.entity.Wallet;
 import org.wallet.service.helper.SecurityUtil;
+import org.wallet.service.repository.ProcessedEventRepository;
 import org.wallet.service.repository.TransactionRepository;
 import org.wallet.service.repository.WalletRepository;
 
@@ -30,6 +32,12 @@ public class TransactionConsumer {
 	
 	@Autowired
 	private SimpMessagingTemplate messagingTemplate;
+	
+	@Autowired
+	ProcessedEventRepository processedEventRepository;
+	
+	@Autowired
+	NotificationProducer notificationProducer;
 	 
 	
 	private static final Logger logger = LoggerFactory.getLogger(TransactionConsumer.class);
@@ -44,6 +52,14 @@ public class TransactionConsumer {
 
 		logger.info("Transaction Event Received: {} Amount: {}",
 	            txn.getId(), txn.getAmount());
+		
+		boolean alreadyProcessed =
+	            processedEventRepository.existsByReferenceId(txn.getReferenceId());
+		
+		 if (alreadyProcessed) {
+		        logger.info("Duplicate transaction skipped");
+		        return;
+		 }
 
 		try {
 			
@@ -62,14 +78,7 @@ public class TransactionConsumer {
 
 	            txn.setStatus("FAILED");
 	            transactionRepository.save(txn);
-	            messagingTemplate.convertAndSend(
-	                    "/topic/transaction/" + txn.getId(),
-	                    new TransactionResponse(
-		                        txn.getId(),
-		                        txn.getStatus(),
-		                        "Transaction Failed"
-		                    )
-	            );
+	            notificationProducer.publishNotification(txn);
 	            throw new RuntimeException("Limit exceeded");
 	        }
 	        
@@ -93,14 +102,14 @@ public class TransactionConsumer {
 
 	        transactionRepository.save(txn);
 	        
-	        messagingTemplate.convertAndSend(
-	                "/topic/transaction/" + txn.getId(),
-	                new TransactionResponse(
-	                        txn.getId(),
-	                        txn.getStatus(),
-	                        "Transaction completed"
-	                    )
-	        );
+	        ProcessedEvent event =
+	                new ProcessedEvent();
+
+	        event.setReferenceId(txn.getReferenceId());
+
+	        processedEventRepository.save(event);
+	        
+	        notificationProducer.publishNotification(txn);
 
 	        ack.acknowledge();
 
