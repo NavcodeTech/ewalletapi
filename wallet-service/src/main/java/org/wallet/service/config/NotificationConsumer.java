@@ -13,6 +13,8 @@ public class NotificationConsumer {
 
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
+    @Autowired
+    private EmailService emailService;
 
     @KafkaListener(
             topics = "wallet-notifications",
@@ -34,10 +36,17 @@ public class NotificationConsumer {
     }
 
     private void sendEmail(Transaction txn) {
+    	
+    	 emailService.sendEmail(
+    	            "ernaveen2708@gmail.com",
+    	            "Transaction Alert",
+    	            "Amount credited: " + txn.getAmount()
+    	    );
 
         System.out.println(
                 "EMAIL SENT FOR TXN: "
                 + txn.getId()
         );
+        
     }
 }
