@@ -38,6 +38,18 @@ public class JwtUtil {
         return getClaims(token).getSubject();
     }
 
+    public Long extractUserId(String token) {
+        Object userId = getClaims(token).get("userId");
+        if (userId instanceof Number) {
+            return ((Number) userId).longValue();
+        }
+        throw new IllegalArgumentException("Invalid or missing userId claim");
+    }
+
+    public String extractUsername(String token) {
+        return getClaims(token).get("username", String.class);
+    }
+
     public boolean validateToken(String token, String email) {
         return email.equals(extractEmail(token)) && !isTokenExpired(token);
     }

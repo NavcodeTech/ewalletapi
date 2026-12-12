@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.wallet.service.config.TransactionProducer;
 import org.wallet.service.dto.TransactionResponse;
+import org.wallet.service.dto.WalletDashboardResponse;
+import org.wallet.service.dto.WalletUserPrincipal;
 import org.wallet.service.entity.Transaction;
 import org.wallet.service.entity.TransactionType;
 import org.wallet.service.entity.Wallet;
@@ -46,34 +48,33 @@ public class WalletHelper {
 	@Transactional
 	public TransactionResponse addMoney(BigDecimal amount) {
 
-		if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+		if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
 	        throw new RuntimeException("Amount must be positive");
 	    }
 
 	    Long userId = securityUtil.getCurrentUserId();
+        Wallet wallet = walletRepository.findByUserIdForUpdate(userId)
+                .orElseThrow(() -> new RuntimeException("Wallet not found"));
 
-	    // ONLY create transaction request
+	    wallet.setBalance(wallet.getBalance().add(amount));
+	    walletRepository.save(wallet);
+
 	    Transaction txn = new Transaction();
 
 	    txn.setReceiverId(userId);
 	    txn.setAmount(amount);
 	    txn.setType(TransactionType.CREDIT);
-
-	    // initially pending
-	    txn.setStatus("PENDING");
+	    txn.setStatus("SUCCESS");
 
 	    txn.setCreatedAt(LocalDateTime.now().toString());
 	    txn.setReferenceId(UUID.randomUUID().toString());
 
 	    transactionRepository.save(txn);
 
-	    // publish event
-	    producer.publishTransaction(txn);
-	    
 	    return new TransactionResponse(
 	            txn.getId(),
 	            txn.getStatus(),
-	            "Transaction submitted for processing"
+	            "Money added to wallet"
 	    );
 	}
 	
@@ -104,7 +105,7 @@ public class WalletHelper {
         transactionRepository.save(txn);
 
         // PUBLISH EVENT
-        producer.publishTransaction(txn);
+        // producer.publishTransaction(txn);
 
         return new TransactionResponse(
 	            txn.getId(),
@@ -145,7 +146,7 @@ public class WalletHelper {
         transactionRepository.save(txn);
         
      // PUBLISH EVENT
-        producer.publishTransaction(txn);
+        // producer.publishTransaction(txn);
         return new TransactionResponse(
 	            txn.getId(),
 	            txn.getStatus(),
@@ -178,8 +179,38 @@ public class WalletHelper {
 		return txnList;
 		
 	}
-	
-	
+
+	@Transactional
+	public WalletDashboardResponse createCurrentUserWallet() {
+		return getOrCreateCurrentUserWallet();
+	}
+
+	@Transactional
+	public WalletDashboardResponse getCurrentUserWalletDetails() {
+		return getOrCreateCurrentUserWallet();
+	}
+
+	private WalletDashboardResponse getOrCreateCurrentUserWallet() {
+		WalletUserPrincipal user = securityUtil.getCurrentUser();
+
+		Wallet wallet = walletRepository.findByUserId(user.userId())
+				.orElseGet(() -> {
+
+					Wallet newWallet = new Wallet();
+
+					newWallet.setUserId(user.userId());
+					newWallet.setBalance(BigDecimal.ZERO);
+
+					return walletRepository.save(newWallet);
+				});
+
+		return new WalletDashboardResponse(
+				user.userId(),
+				user.username(),
+				wallet.getId(),
+				wallet.getBalance()
+		);
+	}
 	
 	
 }

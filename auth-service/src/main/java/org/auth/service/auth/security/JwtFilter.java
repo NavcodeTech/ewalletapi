@@ -16,6 +16,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.wallet.service.dto.WalletUserPrincipal;
 
 @Component
 public class JwtFilter extends OncePerRequestFilter {
@@ -49,6 +50,23 @@ public class JwtFilter extends OncePerRequestFilter {
                 UsernamePasswordAuthenticationToken auth =
                         new UsernamePasswordAuthenticationToken(
                                 email, null, new ArrayList<>());
+
+                SecurityContextHolder.getContext().setAuthentication(auth);
+            }
+            if (jwtUtil.validateToken(token, email)) {
+
+                Long userId = jwtUtil.extractUserId(token);
+                String username = jwtUtil.extractUsername(token);
+
+                WalletUserPrincipal principal =
+                        new WalletUserPrincipal(userId, username);
+
+                UsernamePasswordAuthenticationToken auth =
+                        new UsernamePasswordAuthenticationToken(
+                                principal,
+                                null,
+                                java.util.Collections.emptyList()
+                        );
 
                 SecurityContextHolder.getContext().setAuthentication(auth);
             }

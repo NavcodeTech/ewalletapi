@@ -1,14 +1,17 @@
+
 package org.wallet.service.helper;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.io.Decoders;
-import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
+import java.util.Date;
 import java.util.function.Function;
+
+import io.jsonwebtoken.security.Keys;
 
 @Component
 public class JwtUtil {
@@ -17,10 +20,12 @@ public class JwtUtil {
     private String secret;
 
     private Key getSigningKey() {
-        return Keys.hmacShaKeyFor(secret.getBytes());
+        return Keys.hmacShaKeyFor(
+                secret.getBytes(StandardCharsets.UTF_8)
+        );
     }
 
-    // 🔍 Extract all claims
+    // Extract and verify all claims
     private Claims extractAllClaims(String token) {
         return Jwts.parserBuilder()
                 .setSigningKey(getSigningKey())
@@ -29,41 +34,62 @@ public class JwtUtil {
                 .getBody();
     }
 
-    // 🔍 Generic claim extractor
-    public <T> T extractClaim(String token, Function<Claims, T> resolver) {
+    // Generic claim extractor
+    public <T> T extractClaim(
+            String token,
+            Function<Claims, T> resolver) {
         return resolver.apply(extractAllClaims(token));
     }
 
-    // 👤 Extract email (subject)
+    // Extract email / subject
     public String extractEmail(String token) {
         return extractClaim(token, Claims::getSubject);
     }
 
-    // 🆔 Extract userId (IMPORTANT)
+    // Extract user ID safely
     public Long extractUserId(String token) {
         return extractClaim(token, claims -> {
             Object userId = claims.get("userId");
-            if (userId instanceof Integer) {
-                return ((Integer) userId).longValue();
+
+            if (userId instanceof Number) {
+                return ((Number) userId).longValue();
             }
-            return (Long) userId;
+
+            throw new IllegalArgumentException(
+                    "Invalid or missing userId claim"
+            );
         });
     }
 
-    // 👤 Extract username
+    // Extract username
     public String extractUsername(String token) {
-        return extractClaim(token, claims -> claims.get("username", String.class));
+        return extractClaim(
+                token,
+                claims -> claims.get("username", String.class)
+        );
     }
 
-    // ⏰ Check expiration
+    // Check expiration
     public boolean isTokenExpired(String token) {
-        return extractClaim(token, Claims::getExpiration).before(new java.util.Date());
+        Date expiration = extractClaim(
+                token,
+                Claims::getExpiration
+        );
+
+        return expiration == null || expiration.before(new Date());
     }
 
-    // ✅ Validate token
+    // Validate signature and expiration
     public boolean validateToken(String token) {
         try {
-            return !isTokenExpired(token);
+            Claims claims = extractAllClaims(token);
+
+            Date expiration = claims.getExpiration();
+
+            return expiration != null
+                    && expiration.after(new Date())
+                    && claims.get("userId") instanceof Number;
+
         } catch (Exception e) {
             return false;
         }

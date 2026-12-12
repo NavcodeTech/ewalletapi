@@ -15,9 +15,9 @@ public class NotificationProducer {
 		this.kafkaTemplate = kafkaTemplate;
 	}
 
-    public void publishNotification(Transaction txn) {
-        kafkaTemplate.send("wallet-notifications",txn);
-    }
+//    public void publishNotification(Transaction txn) {
+//        kafkaTemplate.send("wallet-notifications",txn);
+//    }
     
     
     

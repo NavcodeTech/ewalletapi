@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.wallet.service.dto.TransactionResponse;
+import org.wallet.service.dto.WalletDashboardResponse;
 import org.wallet.service.entity.Transaction;
 import org.wallet.service.helper.WalletHelper;
 
@@ -42,7 +43,7 @@ public class WalletController {
         return walletHelper.transfer(receiverId, amount);
     }
     
-    @GetMapping("/wallet-service/history")
+    @GetMapping("/history")
     public List<Transaction> getHistory() {
 
         return walletHelper.getAllTransaction();
@@ -57,5 +58,15 @@ public class WalletController {
     @GetMapping("/transactions/user/{userId}")
     public List<Transaction> getUserTransaction(@PathVariable Long userId) {
         return walletHelper.findTransactionByUser(userId);
+    }
+
+    @GetMapping("/wallet-details")
+    public WalletDashboardResponse getMyWalletDetails() {
+        return walletHelper.getCurrentUserWalletDetails();
+    }
+
+    @PostMapping("/wallet")
+    public WalletDashboardResponse createMyWallet() {
+        return walletHelper.createCurrentUserWallet();
     }
 }

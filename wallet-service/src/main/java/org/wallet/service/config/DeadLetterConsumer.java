@@ -11,11 +11,11 @@ public class DeadLetterConsumer {
 	
 	private static final Logger logger = LoggerFactory.getLogger(DeadLetterConsumer.class);
 
-    @KafkaListener(
-            topics = "wallet-transactions.DLT",
-            groupId = "wallet-dlt-group"
-    )
-    public void consumeFailed(Transaction transaction) {
-    	logger.error("DLQ EVENT RECEIVED: {}", transaction);
-    }
+//    @KafkaListener(
+//            topics = "wallet-transactions.DLT",
+//            groupId = "wallet-dlt-group"
+//    )
+//    public void consumeFailed(Transaction transaction) {
+//    	logger.error("DLQ EVENT RECEIVED: {}", transaction);
+//    }
 }

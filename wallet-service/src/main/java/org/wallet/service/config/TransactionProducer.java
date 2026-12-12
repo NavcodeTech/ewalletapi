@@ -17,8 +17,8 @@ public class TransactionProducer {
 
 	private static final String TOPIC = "wallet-transactions";
 
-	@Async
-    public void publishTransaction(Transaction txn) {
-        kafkaTemplate.send(TOPIC, txn);
-    }
+//	@Async
+//    public void publishTransaction(Transaction txn) {
+//        kafkaTemplate.send(TOPIC, txn);
+//    }
 }

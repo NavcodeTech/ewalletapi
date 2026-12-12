@@ -16,24 +16,24 @@ public class NotificationConsumer {
     @Autowired
     private EmailService emailService;
 
-    @KafkaListener(
-            topics = "wallet-notifications",
-            groupId = "notification-group"
-    )
-    public void consume(Transaction txn) {
-    	 System.out.println("NOTIFICATION RECEIVED: " + txn.getId());
-        // WEBSOCKET
-        messagingTemplate.convertAndSend(
-                "/topic/notifications",
-                new TransactionResponse(
-                        txn.getId(),
-                        txn.getStatus(),
-                        "Transaction completed"
-                )
-        );
-        // EMAIL
-        sendEmail(txn);
-    }
+//    @KafkaListener(
+//            topics = "wallet-notifications",
+//            groupId = "notification-group"
+//    )
+//    public void consume(Transaction txn) {
+//    	 System.out.println("NOTIFICATION RECEIVED: " + txn.getId());
+//        // WEBSOCKET
+//        messagingTemplate.convertAndSend(
+//                "/topic/notifications",
+//                new TransactionResponse(
+//                        txn.getId(),
+//                        txn.getStatus(),
+//                        "Transaction completed"
+//                )
+//        );
+//        // EMAIL
+//        sendEmail(txn);
+//    }
 
     private void sendEmail(Transaction txn) {
     	
