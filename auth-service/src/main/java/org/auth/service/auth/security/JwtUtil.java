@@ -18,8 +18,11 @@ public class JwtUtil {
 
 	@Value("${jwt.secret}")
     private String secret;
-	
-	private Key getSigningKey() {
+
+    @Value("${jwt.expiration-ms:120000}")
+    private long expirationMs;
+
+    private Key getSigningKey() {
         return Keys.hmacShaKeyFor(secret.getBytes());
     }
 
@@ -29,7 +32,7 @@ public class JwtUtil {
                 .claim("userId", user.getId())
                 .claim("username", user.getUsername())
                 .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + 86400000))
+                .setExpiration(new Date(System.currentTimeMillis() + expirationMs))
                 .signWith(getSigningKey(), SignatureAlgorithm.HS256)
                 .compact();
     }
@@ -54,7 +57,7 @@ public class JwtUtil {
         return email.equals(extractEmail(token)) && !isTokenExpired(token);
     }
 
-    private Claims getClaims(String token) {
+    public Claims getClaims(String token) {
         return Jwts.parserBuilder()
                 .setSigningKey(getSigningKey())
                 .build()
