@@ -211,6 +211,25 @@ public class WalletHelper {
 				wallet.getBalance()
 		);
 	}
+
+	public Transaction getCurrentUserTransactionById(Long transactionId) {
+
+		Long userId = securityUtil.getCurrentUserId();
+
+		Transaction txn = transactionRepository.findById(transactionId)
+				.orElseThrow(() -> new RuntimeException("Transaction not found"));
+
+		boolean isOwner =
+				userId.equals(txn.getSenderId()) ||
+						userId.equals(txn.getReceiverId());
+
+		if (!isOwner) {
+			// Do not reveal whether another user's transaction exists.
+			throw new RuntimeException("Transaction not found");
+		}
+
+		return txn;
+	}
 	
 	
 }
