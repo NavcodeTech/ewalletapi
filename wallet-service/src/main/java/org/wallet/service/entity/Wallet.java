@@ -1,6 +1,7 @@
 package org.wallet.service.entity;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -16,8 +17,30 @@ public class Wallet {
     @Column(nullable = false, unique = true)
     private Long userId;
     private BigDecimal balance;
-    
-	public Wallet() {
+
+	@Column(nullable = false, length = 20)
+	private String status;
+
+	@Column(nullable = false, updatable = false)
+	private LocalDateTime createdAt;
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public Wallet() {
 		super();
 		// TODO Auto-generated constructor stub
 	}

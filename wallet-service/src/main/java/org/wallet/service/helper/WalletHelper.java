@@ -9,9 +9,7 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.wallet.service.config.TransactionProducer;
-import org.wallet.service.dto.TransactionResponse;
-import org.wallet.service.dto.WalletDashboardResponse;
-import org.wallet.service.dto.WalletUserPrincipal;
+import org.wallet.service.dto.*;
 import org.wallet.service.entity.Transaction;
 import org.wallet.service.entity.TransactionType;
 import org.wallet.service.entity.Wallet;
@@ -153,25 +151,46 @@ public class WalletHelper {
 	            "Transaction submitted for processing"
 	    );
 	}
-	
-	public List<Transaction> getAllTransaction() {
-		 Long userId = securityUtil.getCurrentUserId();
 
-	    return transactionRepository
-	            .findBySenderIdOrReceiverId(userId, userId);
+
+	public List<TransactionHistoryResponse> getAllTransaction() {
+
+		Long userId = securityUtil.getCurrentUserId();
+
+		List<Transaction> transactions =
+				transactionRepository
+						.findBySenderIdOrReceiverIdOrderByIdDesc(userId, userId);
+
+		return transactions.stream()
+				.map(txn -> new TransactionHistoryResponse(
+						txn.getId(),
+						txn.getSenderId(),
+						txn.getReceiverId(),
+						txn.getAmount(),
+						txn.getReferenceId(),
+						txn.getType(),
+						txn.getStatus(),
+						txn.getCreatedAt()
+				))
+				.toList();
 	}
-	
+
 	public TransactionResponse findTransactionById(Long transactionId) {
-		Optional<Transaction> txn = transactionRepository.findById(transactionId);
-		if (txn.isEmpty())
-			throw new RuntimeException("Transaction not found");
-		
-		
-		return new TransactionResponse(txn.get().getId(),
-				txn.get().getStatus(), txn.get().getStatus() == "SUCCESS" ? "Transaction compeleted" : "Transaction not compeletd");
-		
+
+		Transaction txn = getCurrentUserTransactionById(transactionId);
+
+		String message = "SUCCESS".equalsIgnoreCase(txn.getStatus())
+				? "Transaction completed"
+				: "Transaction not completed";
+
+		return new TransactionResponse(
+				txn.getId(),
+				txn.getStatus(),
+				message
+		);
 	}
-	
+
+
 	public List<Transaction> findTransactionByUser(Long userId) {
 		List<Transaction> txnList = transactionRepository.findAllByReceiverId(userId);
 		if (txnList.isEmpty())
@@ -200,6 +219,8 @@ public class WalletHelper {
 
 					newWallet.setUserId(user.userId());
 					newWallet.setBalance(BigDecimal.ZERO);
+					newWallet.setStatus("ACTIVE");
+					newWallet.setCreatedAt(LocalDateTime.now());
 
 					return walletRepository.save(newWallet);
 				});
@@ -230,6 +251,24 @@ public class WalletHelper {
 
 		return txn;
 	}
-	
-	
+
+
+	public WalletAccountResponse getCurrentUserAccountDetails() {
+
+		WalletUserPrincipal user = securityUtil.getCurrentUser();
+
+		Wallet wallet = walletRepository.findByUserId(user.userId())
+				.orElseThrow(() -> new RuntimeException("Wallet account not found"));
+
+		return new WalletAccountResponse(
+				user.userId(),
+				user.username(),
+				wallet.getId(),
+				wallet.getBalance(),
+				wallet.getStatus(),
+				wallet.getCreatedAt()
+		);
+	}
+
+
 }

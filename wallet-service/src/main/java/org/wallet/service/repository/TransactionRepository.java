@@ -14,4 +14,9 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>{
 	Optional<Transaction> findByReceiverId(Long userId);
 
 	List<Transaction> findAllByReceiverId(Long userId);
+
+	List<Transaction> findBySenderIdOrReceiverIdOrderByIdDesc(
+			Long senderId,
+			Long receiverId
+	);
 }

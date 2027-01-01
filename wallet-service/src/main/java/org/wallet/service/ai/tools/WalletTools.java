@@ -7,6 +7,7 @@ import java.util.List;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
+import org.wallet.service.dto.TransactionHistoryResponse;
 import org.wallet.service.entity.Transaction;
 import org.wallet.service.helper.WalletHelper;
 
@@ -43,7 +44,7 @@ public class WalletTools {
         return walletHelper.getAllTransaction()
                 .stream()
                 .sorted(Comparator.comparing(
-                        Transaction::getCreatedAt,
+                        TransactionHistoryResponse::createdAt,
                         Comparator.nullsLast(Comparator.reverseOrder())
                 ))
                 .limit(5)
@@ -77,6 +78,20 @@ public class WalletTools {
                 txn.getStatus(),
                 txn.getCreatedAt(),
                 txn.getReferenceId()
+        );
+    }
+
+    private TransactionInfo toTransactionInfo(TransactionHistoryResponse txn) {
+
+        return new TransactionInfo(
+                txn.id(),
+                txn.senderId(),
+                txn.receiverId(),
+                txn.amount(),
+                txn.type().name(),
+                txn.status(),
+                txn.createdAt(),
+                txn.referenceId()
         );
     }
 
